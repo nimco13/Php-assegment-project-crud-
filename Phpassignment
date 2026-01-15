@@ -1,6 +1,6 @@
 <?php
 // 1. Isku xirka Database-ka (Xogtaadii asalka ahayd waa sidii)
-$db_access = mysqli_connect('sql', 'mydb', 'db', 'usersdb');
+$db_access = mysqli_connect('127.0.0.1', 'mydb', 'db', 'usersdb');
 
 if (!$db_access) {
     die("Xiriirka waa laga diiday: " . mysqli_connect_error());
@@ -159,4 +159,5 @@ if (isset($_POST['btn_modify'])) {
 </div>
 
 </body>
+
 </html>
