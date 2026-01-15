@@ -1,0 +1,162 @@
+<?php
+// 1. Isku xirka Database-ka (Xogtaadii asalka ahayd waa sidii)
+$db_access = mysqli_connect('sql', 'mydb', 'db', 'usersdb');
+
+if (!$db_access) {
+    die("Xiriirka waa laga diiday: " . mysqli_connect_error());
+}
+
+// 2. Diyaarinta weelasha xogta (Variable Refactoring)
+$key_id = 0;
+$val_name = $val_age = $val_class = "";
+$is_updating = false;
+
+// --- DIIWAANGELINTA (CREATE) ---
+if (isset($_POST['btn_submit'])) {
+    $st_name = mysqli_real_escape_string($db_access, $_POST['f_name']);
+    $st_age  = mysqli_real_escape_string($db_access, $_POST['f_age']);
+    $st_grad = mysqli_real_escape_string($db_access, $_POST['f_class']);
+
+    mysqli_query($db_access, "INSERT INTO studentes (name, age, class) VALUES ('$st_name', '$st_age', '$st_grad')");
+    header("Location: crud.php");
+}
+
+// --- TIR-TIRISTA (DELETE) ---
+if (isset($_GET['remove_item'])) {
+    $target = $_GET['remove_item'];
+    mysqli_query($db_access, "DELETE FROM studentes WHERE id = $target");
+    header("Location: crud.php");
+}
+
+// --- SOO QABASHADA XOGTA (FETCH) ---
+if (isset($_GET['edit_mode'])) {
+    $key_id = $_GET['edit_mode'];
+    $is_updating = true;
+    $query_result = mysqli_query($db_access, "SELECT * FROM studentes WHERE id = $key_id");
+    $row_info = mysqli_fetch_array($query_result);
+    
+    $val_name = $row_info['name'];
+    $val_age  = $row_info['age'];
+    $val_class = $row_info['class'];
+}
+
+// --- BEDELKA XOGTA (UPDATE) ---
+if (isset($_POST['btn_modify'])) {
+    $hidden_id = $_POST['ref_id'];
+    $new_n = mysqli_real_escape_string($db_access, $_POST['f_name']);
+    $new_a = mysqli_real_escape_string($db_access, $_POST['f_age']);
+    $new_c = mysqli_real_escape_string($db_access, $_POST['f_class']);
+
+    mysqli_query($db_access, "UPDATE studentes SET name='$new_n', age='$new_a', class='$new_c' WHERE id=$hidden_id");
+    header("Location: crud.php");
+}
+?>
+
+<!DOCTYPE html>
+<html lang="so">
+<head>
+    <meta charset="UTF-8">
+    <title>Maareynta Ardayda v2</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <style>
+        body { background-color: #f0f2f5; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+        .app-container { margin-top: 40px; border-top: 5px solid #6c5ce7; border-radius: 8px; }
+        .table-theme { background: #ffffff; }
+        .custom-btn { border-radius: 20px; transition: 0.3s; }
+        .custom-btn:hover { transform: translateY(-2px); }
+    </style>
+</head>
+<body>
+
+<div class="container app-container bg-white p-0 shadow">
+    <div class="p-4 bg-dark text-white d-flex justify-content-between align-items-center rounded-top">
+        <h3 class="mb-0">Diiwaanka Ardayda Active ah</h3>
+        <?php if(!$is_updating): ?>
+            <a href="#input-section" class="btn btn-info btn-sm text-white">Ku dar Arday</a>
+        <?php endif; ?>
+    </div>
+    
+    <div class="p-4">
+        <div class="table-responsive">
+            <table class="table table-striped">
+                <thead>
+                    <tr class="table-secondary">
+                        <th>Aqoonsiga</th>
+                        <th>Magaca oo Dhamaystiran</th>
+                        <th>Da'da</th>
+                        <th>Fasalka</th>
+                        <th class="text-center">Maareyn</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <?php
+                    $list = mysqli_query($db_access, "SELECT * FROM studentes ORDER BY id DESC");
+                    while($item = mysqli_fetch_object($list)):
+                    ?>
+                    <tr>
+                        <td><strong>#<?php echo $item->id; ?></strong></td>
+                        <td><?php echo $item->name; ?></td>
+                        <td><?php echo $item->age; ?> sanno</td>
+                        <td><span class="text-muted"><?php echo $item->class; ?></span></td>
+                        <td class="text-center">
+                            <div class="btn-group">
+                                <a href="crud.php?edit_mode=<?php echo $item->id; ?>" class="btn btn-sm btn-success custom-btn">Bedel</a>
+                                <a href="crud.php?remove_item=<?php echo $item->id; ?>" class="btn btn-sm btn-danger custom-btn" onclick="return confirm('Ma hubtaa?')">Tirtir</a>
+                            </div>
+                        </td>
+                    </tr>
+                    <?php endwhile; ?>
+                </tbody>
+            </table>
+        </div>
+
+        <div class="mt-5 py-4 border-top" id="input-section">
+            <div class="row">
+                <div class="col-lg-5 mx-auto">
+                    <div class="card border-0 bg-light">
+                        <div class="card-body">
+                            <h5 class="card-title text-center mb-4 text-secondary">
+                                <?php echo $is_updating ? "Cusboonaysii Xogta" : "Diiwaangeli Arday Cusub"; ?>
+                            </h5>
+                            <form action="crud.php" method="POST">
+                                <input type="hidden" name="ref_id" value="<?php echo $key_id; ?>">
+                                
+                                <div class="form-floating mb-3">
+                                    <input type="text" name="f_name" class="form-control" id="nInput" placeholder="Magaca" value="<?php echo $val_name; ?>" required>
+                                    <label for="nInput">Magaca</label>
+                                </div>
+
+                                <div class="row g-2 mb-3">
+                                    <div class="col-md-4">
+                                        <div class="form-floating">
+                                            <input type="number" name="f_age" class="form-control" id="aInput" placeholder="Da'da" value="<?php echo $val_age; ?>" required>
+                                            <label for="aInput">Da'da</label>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-8">
+                                        <div class="form-floating">
+                                            <input type="text" name="f_class" class="form-control" id="cInput" placeholder="Fasalka" value="<?php echo $val_class; ?>" required>
+                                            <label for="cInput">Fasalka</label>
+                                        </div>
+                                    </div>
+                                </div>
+                                
+                                <div class="d-grid">
+                                    <?php if($is_updating): ?>
+                                        <button type="submit" name="btn_modify" class="btn btn-primary">Keydi Isbedelka</button>
+                                        <a href="crud.php" class="btn btn-link btn-sm mt-2 text-decoration-none">Jooji</a>
+                                    <?php else: ?>
+                                        <button type="submit" name="btn_submit" class="btn btn-dark">Diiwaangeli</button>
+                                    <?php endif; ?>
+                                </div>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+</body>
+</html>
